@@ -1,0 +1,1400 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ads 2027 · Ngân sách & Thực chi</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    body { font-family: 'Inter', system-ui, -apple-system, sans-serif; }
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+    input[type="number"]::-webkit-inner-spin-button,
+    input[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+    input[type="number"] { -moz-appearance: textfield; }
+    .scroll-thin::-webkit-scrollbar { height: 6px; width: 6px; }
+    .scroll-thin::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 min-h-screen antialiased">
+  <div class="max-w-7xl mx-auto px-4 py-6 space-y-5">
+
+    <!-- Single-line Top Bar -->
+    <header class="bg-white border border-slate-200 rounded-2xl px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex flex-wrap items-center gap-3">
+        <span class="font-semibold text-base tracking-tight text-slate-900">Ads 2027</span>
+
+        <div class="inline-flex items-center bg-slate-100 rounded-xl p-0.5">
+          <button id="prev-month" type="button" class="px-2.5 py-1.5 text-slate-600 hover:text-slate-900 rounded-lg transition" aria-label="Tháng trước">‹</button>
+          <select id="month-select" class="bg-transparent text-sm font-medium text-slate-900 px-2 py-1 focus:outline-none cursor-pointer"></select>
+          <button id="next-month" type="button" class="px-2.5 py-1.5 text-slate-600 hover:text-slate-900 rounded-lg transition" aria-label="Tháng sau">›</button>
+        </div>
+
+        <select id="site-filter" class="bg-white border border-slate-200 rounded-xl text-sm text-slate-700 px-3 py-1.5 focus:outline-none focus:border-teal-600 cursor-pointer">
+          <option value="all">Tất cả 5 web</option>
+        </select>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <span id="sync-status" class="text-[11px] text-slate-400 px-2 hidden sm:inline">Đang lưu...</span>
+        <button id="btn-save-now" type="button" class="px-3 py-1.5 text-sm font-medium text-teal-800 bg-teal-50 border border-teal-200 hover:bg-teal-100 rounded-xl transition">Lưu ngay</button>
+        <button id="btn-settings" type="button" class="px-3 py-1.5 text-sm font-medium text-slate-700 bg-white border border-slate-200 hover:bg-slate-50 rounded-xl transition">Cài đặt</button>
+        <button id="btn-csv" type="button" class="px-3 py-1.5 text-sm font-medium text-slate-700 bg-white border border-slate-200 hover:bg-slate-50 rounded-xl transition">CSV</button>
+        <button id="btn-clear-month" type="button" class="px-3 py-1.5 text-sm font-medium text-rose-600 bg-white border border-rose-200 hover:bg-rose-50 rounded-xl transition">Xóa tháng</button>
+      </div>
+    </header>
+
+    <!-- Collapsible Settings Panel -->
+    <section id="settings-panel" class="hidden bg-white border border-slate-200 rounded-2xl p-5 space-y-6">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+        <div>
+          <h2 class="text-sm font-semibold text-slate-900">Cài đặt kế hoạch 2027</h2>
+          <p class="text-xs text-slate-500">Ngày lễ và Chủ nhật = 0 đ · Thứ 7 mặc định = 0,5 ngày thường</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <button id="btn-reset-all" type="button" class="text-xs font-medium text-rose-600 hover:underline px-2 py-1">Khôi phục mặc định</button>
+          <button id="btn-close-settings" type="button" class="text-xs font-medium text-slate-600 bg-slate-100 hover:bg-slate-200 px-3 py-1.5 rounded-lg">Đóng</button>
+        </div>
+      </div>
+
+      <!-- Budget Mode & Sat Multiplier -->
+      <div class="flex flex-wrap items-center justify-between gap-4 bg-slate-50 border border-slate-200/70 rounded-xl p-3.5">
+        <div class="flex flex-wrap items-center gap-4 text-xs">
+          <span class="font-medium text-slate-700">Cách chia ngân sách 5 web:</span>
+          <label class="inline-flex items-center gap-1.5 cursor-pointer">
+            <input type="radio" name="budget-mode" value="weight" class="accent-teal-700" />
+            <span>Theo tỷ trọng (%)</span>
+          </label>
+          <label class="inline-flex items-center gap-1.5 cursor-pointer">
+            <input type="radio" name="budget-mode" value="custom" class="accent-teal-700" />
+            <span>Ngân sách riêng từng web / tháng</span>
+          </label>
+        </div>
+        <div class="flex items-center gap-2 text-xs">
+          <label for="sat-factor-input" class="text-slate-600 font-medium">Hệ số Thứ 7:</label>
+          <input id="sat-factor-input" type="number" step="0.1" min="0" max="2" class="w-20 border border-slate-200 bg-white rounded-lg px-2 py-1 text-right tabular-nums" />
+        </div>
+      </div>
+
+      <!-- 12-Month Budget Inputs -->
+      <div>
+        <div class="text-xs font-semibold uppercase tracking-wider text-slate-400 mb-2.5">Ngân sách kế hoạch 12 tháng (đ)</div>
+        <div id="month-budgets-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-2.5"></div>
+      </div>
+
+      <!-- 5 Websites Weights -->
+      <div>
+        <div class="flex items-center justify-between mb-2.5">
+          <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Tỷ trọng 5 website</span>
+          <button id="btn-even-weights" type="button" class="text-xs font-medium text-teal-700 hover:underline">Chia đều 20%</button>
+        </div>
+        <div id="weights-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5"></div>
+      </div>
+
+      <!-- Custom Per-Site Monthly Budget Matrix -->
+      <div id="custom-site-budgets-wrap" class="hidden">
+        <div class="flex items-center justify-between mb-2.5">
+          <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Ngân sách riêng từng website theo tháng (đ)</span>
+          <button id="btn-fill-from-weights" type="button" class="text-xs font-medium text-teal-700 hover:underline">Nạp nhanh từ tổng tháng × tỷ trọng</button>
+        </div>
+        <div class="overflow-x-auto scroll-thin border border-slate-200 rounded-xl">
+          <table class="w-full text-xs border-collapse">
+            <thead>
+              <tr id="custom-budgets-head" class="bg-slate-50 border-b border-slate-200 text-slate-500"></tr>
+            </thead>
+            <tbody id="custom-budgets-body" class="divide-y divide-slate-100 tabular-nums"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- 2027 Holidays Picker -->
+      <div>
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+          <div class="flex items-center gap-3">
+            <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Ngày nghỉ lễ 2027 (loại khỏi ngân sách = 0 đ)</span>
+            <span id="holiday-count-badge" class="text-xs font-medium text-rose-700 bg-rose-50 border border-rose-200 px-2 py-0.5 rounded-full tabular-nums"></span>
+          </div>
+          <div class="flex items-center gap-3">
+            <button id="btn-load-vn-holidays" type="button" class="text-xs font-medium text-teal-700 hover:underline">Nạp lịch lễ 2027</button>
+            <button id="btn-clear-holidays" type="button" class="text-xs font-medium text-slate-500 hover:underline">Bỏ chọn tất cả</button>
+          </div>
+        </div>
+        <div id="holiday-month-picker" class="bg-slate-50 border border-slate-200/80 rounded-xl p-3"></div>
+      </div>
+
+      <!-- Optional Cloud Config -->
+      <div class="border-t border-slate-100 pt-4 space-y-2">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <div class="text-xs font-semibold uppercase tracking-wider text-slate-400">Lưu đám mây (tùy chọn)</div>
+            <p class="text-[11px] text-slate-500">Dán cấu hình JSON nếu muốn đồng bộ qua nhiều thiết bị.</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <button id="btn-save-cloud-cfg" type="button" class="text-xs font-medium text-teal-800 bg-teal-50 border border-teal-200 hover:bg-teal-100 px-3 py-1.5 rounded-lg">Lưu &amp; kết nối</button>
+            <button id="btn-clear-cloud-cfg" type="button" class="text-xs font-medium text-slate-500 hover:underline px-2 py-1">Xóa cấu hình</button>
+          </div>
+        </div>
+        <textarea id="cloud-config-input" rows="2" placeholder='{"apiKey":"...","projectId":"..."}'
+          class="w-full text-xs font-mono border border-slate-200 rounded-xl p-2.5 bg-slate-50 focus:bg-white focus:outline-none focus:border-teal-600"></textarea>
+      </div>
+    </section>
+
+    <!-- 4 KPI Cards -->
+    <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+      <div class="bg-white border border-slate-200 rounded-2xl p-4">
+        <div id="kpi-budget-label" class="text-xs text-slate-500">Ngân sách tháng</div>
+        <div id="kpi-budget" class="text-xl font-semibold text-slate-900 mt-1 tabular-nums">0 đ</div>
+        <div id="kpi-budget-sub" class="text-[11px] text-slate-400 mt-1">Chế độ: Theo tỷ trọng</div>
+      </div>
+
+      <div class="bg-white border border-slate-200 rounded-2xl p-4">
+        <div class="text-xs text-slate-500">Kế hoạch đến hôm nay</div>
+        <div id="kpi-planned-mtd" class="text-xl font-semibold text-slate-900 mt-1 tabular-nums">0 đ</div>
+        <div id="kpi-days-sub" class="text-[11px] text-slate-400 mt-1">Ngày quy đổi: 0,0 ngày</div>
+      </div>
+
+      <div class="bg-white border border-slate-200 rounded-2xl p-4">
+        <div class="text-xs text-slate-500">Thực chi</div>
+        <div id="kpi-actual" class="text-xl font-semibold text-amber-700 mt-1 tabular-nums">0 đ</div>
+        <div id="kpi-pct-sub" class="text-[11px] text-slate-400 mt-1">Giải ngân: 0,0% ngân sách</div>
+      </div>
+
+      <div class="bg-white border border-slate-200 rounded-2xl p-4">
+        <div class="text-xs text-slate-500">Chênh lệch</div>
+        <div id="kpi-diff" class="text-xl font-semibold text-emerald-700 mt-1 tabular-nums">0 đ</div>
+        <div class="text-[11px] text-slate-400 mt-1">Thực chi – KH lũy kế</div>
+      </div>
+    </section>
+
+    <!-- Daily Entry Table (Always 5 website inputs) -->
+    <section class="bg-white border border-slate-200 rounded-2xl overflow-hidden">
+      <div class="px-4 py-3 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2">
+        <div id="table-title" class="text-sm font-medium text-slate-700"></div>
+        <div class="text-xs text-slate-400">Enter để xuống dòng · Lễ &amp; CN = 0 đ · Tự lưu</div>
+      </div>
+
+      <div class="overflow-x-auto scroll-thin">
+        <table class="w-full text-sm border-collapse">
+          <thead>
+            <tr id="table-head" class="border-b border-slate-200 bg-slate-50/70 text-xs font-medium text-slate-500"></tr>
+          </thead>
+          <tbody id="table-body" class="divide-y divide-slate-100 tabular-nums"></tbody>
+          <tfoot>
+            <tr id="table-foot" class="border-t-2 border-slate-200 bg-slate-50 font-semibold text-slate-900 tabular-nums"></tr>
+          </tfoot>
+        </table>
+      </div>
+    </section>
+
+    <!-- 12-Month Summary & Charts -->
+    <section class="bg-white border border-slate-200 rounded-2xl overflow-hidden">
+      <div class="px-4 py-3 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h2 class="text-sm font-semibold text-slate-900">Tổng hợp 12 tháng năm 2027</h2>
+          <p class="text-xs text-slate-400">Bấm vào từng tháng để chuyển nhanh</p>
+        </div>
+        <span id="summary-12m-badge" class="text-xs font-medium text-teal-800 bg-teal-50 border border-teal-200/70 px-3 py-1 rounded-full tabular-nums"></span>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 border-b border-slate-100">
+        <div class="lg:col-span-8 p-4 border-b lg:border-b-0 lg:border-r border-slate-100">
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-xs font-medium text-slate-600">Biểu đồ cột: Kế hoạch vs Thực chi 12 tháng</span>
+            <div class="flex items-center gap-3 text-[11px] text-slate-500">
+              <span class="inline-flex items-center gap-1"><i class="w-2.5 h-2.5 rounded-sm bg-slate-300 inline-block"></i>Kế hoạch</span>
+              <span class="inline-flex items-center gap-1"><i class="w-2.5 h-2.5 rounded-sm bg-teal-700 inline-block"></i>Thực chi</span>
+            </div>
+          </div>
+          <canvas id="chart-12m-bar" class="w-full h-52"></canvas>
+        </div>
+
+        <div class="lg:col-span-4 p-4 flex flex-col justify-between">
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-xs font-medium text-slate-600">Biểu đồ tròn: Tỷ trọng 5 website</span>
+            <span id="donut-center-label" class="text-[11px] text-slate-400 tabular-nums"></span>
+          </div>
+          <div class="flex items-center gap-3">
+            <canvas id="chart-5w-donut" class="w-36 h-36 shrink-0"></canvas>
+            <div id="donut-legend" class="space-y-1.5 text-xs flex-1 min-w-0"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="overflow-x-auto scroll-thin">
+        <table class="w-full text-sm border-collapse">
+          <thead>
+            <tr class="border-b border-slate-200 bg-slate-50/70 text-xs font-medium text-slate-500">
+              <th class="py-2.5 px-4 text-left">Tháng</th>
+              <th class="py-2.5 px-4 text-right">Kế hoạch</th>
+              <th class="py-2.5 px-4 text-right">Thực chi</th>
+              <th class="py-2.5 px-4 text-right">Còn lại / Vượt</th>
+              <th class="py-2.5 px-4 text-right">% Giải ngân</th>
+            </tr>
+          </thead>
+          <tbody id="summary-12m-body" class="divide-y divide-slate-100 tabular-nums"></tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+
+  <!-- Minimal Confirm Modal -->
+  <div id="confirm-modal" class="hidden fixed inset-0 z-50 bg-slate-900/40 flex items-center justify-center p-4">
+    <div class="bg-white border border-slate-200 rounded-2xl max-w-sm w-full p-5 space-y-4">
+      <div id="confirm-text" class="text-sm text-slate-700"></div>
+      <div class="flex justify-end gap-2">
+        <button id="confirm-cancel" type="button" class="px-3.5 py-1.5 text-sm text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-xl">Hủy</button>
+        <button id="confirm-ok" type="button" class="px-3.5 py-1.5 text-sm font-medium text-white bg-rose-600 hover:bg-rose-700 rounded-xl">Xóa</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Subtle Toast -->
+  <div id="toast" class="hidden fixed bottom-5 right-5 z-50 bg-slate-900 text-white text-xs font-medium px-4 py-2.5 rounded-xl"></div>
+
+  <script type="module">
+    import { initializeApp } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js';
+    import { getAuth, signInAnonymously, signInWithCustomToken } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js';
+    import { getFirestore, doc, getDoc, setDoc, onSnapshot } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js';
+
+    const YEAR = 2027;
+    const STORAGE_KEY = 'ads_2027_v6';
+    const STORAGE_BACKUP_KEY = 'ads_2027_v6_backup';
+    const CLOUD_CFG_KEY = 'ads_2027_cloud_cfg_v1';
+    const HASH_PREFIX = '#d=';
+
+    const WEBSITES = [
+      { id: 'dpha_vn',   domain: 'dongphuchaianh.vn',   short: 'dpha.vn' },
+      { id: 'fastuni',   domain: 'dongphucfastuni.com', short: 'fastuni' },
+      { id: 'dpha_com',  domain: 'dongphuchaianh.com',  short: 'dpha.com' },
+      { id: 'thoitrang', domain: 'thoitranghaianh.com', short: 'thoitrang' },
+      { id: 'uniform',   domain: 'haianhuniform.com',   short: 'uniform' },
+    ];
+
+    const MONTHS = [
+      'Tháng 1', 'Tháng 2', 'Tháng 3', 'Tháng 4', 'Tháng 5', 'Tháng 6',
+      'Tháng 7', 'Tháng 8', 'Tháng 9', 'Tháng 10', 'Tháng 11', 'Tháng 12'
+    ];
+
+    const DOW_LABELS = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'];
+
+    const DEFAULT_BUDGETS = [
+      235008969, 81913743, 308176379, 385499100, 479557725, 477493829,
+      508617382, 409133004, 413237864, 524963439, 496234005, 446480350
+    ];
+
+    function buildVN2027Holidays() {
+      const ranges = [
+        [1, 1, 3],
+        [2, 4, 10],
+        [4, 16, 18],
+        [4, 30, 30],
+        [5, 1, 3],
+        [9, 2, 5],
+        [11, 24, 24],
+      ];
+      const set = new Set();
+      for (const [m, start, end] of ranges) {
+        for (let d = start; d <= end; d++) {
+          set.add(`${YEAR}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`);
+        }
+      }
+      return Array.from(set).sort();
+    }
+
+    const DEFAULT_HOLIDAYS = buildVN2027Holidays();
+
+    function fmtNum(n) {
+      return Math.round(Number(n) || 0).toLocaleString('vi-VN');
+    }
+
+    function fmtVND(n) {
+      return `${fmtNum(n)} đ`;
+    }
+
+    function parseNum(str) {
+      if (typeof str === 'number') return Number.isFinite(str) ? Math.max(0, Math.round(str)) : 0;
+      const digits = String(str || '').replace(/[^\d-]/g, '');
+      const val = parseInt(digits, 10);
+      return Number.isFinite(val) ? Math.max(0, val) : 0;
+    }
+
+    let toastTimer = null;
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      if (!el) return;
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.add('hidden'), 2200);
+    }
+
+    let confirmCallback = null;
+    function openConfirm(text, onOk) {
+      confirmCallback = onOk;
+      document.getElementById('confirm-text').textContent = text;
+      document.getElementById('confirm-modal').classList.remove('hidden');
+    }
+    function closeConfirm() {
+      document.getElementById('confirm-modal').classList.add('hidden');
+      confirmCallback = null;
+    }
+
+    function createDefaultState() {
+      const customBudgets = {};
+      WEBSITES.forEach(w => {
+        customBudgets[w.id] = DEFAULT_BUDGETS.map(b => Math.round(b / WEBSITES.length));
+      });
+      return {
+        month: 0,
+        site: 'all',
+        budgetMode: 'weight',
+        satFactor: 0.5,
+        budgets: [...DEFAULT_BUDGETS],
+        weights: { dpha_vn: 20, fastuni: 20, dpha_com: 20, thoitrang: 20, uniform: 20 },
+        customBudgets,
+        holidays: [...DEFAULT_HOLIDAYS],
+        actuals: {}
+      };
+    }
+
+    function hydrateState(raw) {
+      const def = createDefaultState();
+      if (!raw || typeof raw !== 'object') return def;
+
+      const src = raw.b ? {
+        month: raw.m,
+        site: raw.s,
+        budgetMode: raw.bm ? 'custom' : 'weight',
+        satFactor: raw.sf,
+        budgets: raw.b,
+        weights: raw.w,
+        customBudgets: raw.cb,
+        holidays: raw.h,
+        actuals: raw.a
+      } : raw;
+
+      const month = Number.isInteger(src.month) && src.month >= 0 && src.month < 12 ? src.month : 0;
+      const site = src.site === 'all' || WEBSITES.some(w => w.id === src.site) ? src.site : 'all';
+      const budgetMode = src.budgetMode === 'custom' ? 'custom' : 'weight';
+      const satFactor = Number.isFinite(Number(src.satFactor)) && Number(src.satFactor) >= 0 ? Number(src.satFactor) : 0.5;
+
+      const budgets = Array.isArray(src.budgets) && src.budgets.length === 12
+        ? src.budgets.map((v, i) => Number.isFinite(Number(v)) ? Math.max(0, Math.round(Number(v))) : def.budgets[i])
+        : [...def.budgets];
+
+      const weights = {};
+      WEBSITES.forEach(w => {
+        const val = Number(src.weights?.[w.id]);
+        weights[w.id] = Number.isFinite(val) && val >= 0 ? val : 20;
+      });
+
+      const customBudgets = {};
+      WEBSITES.forEach(w => {
+        const arr = src.customBudgets?.[w.id];
+        customBudgets[w.id] = Array.isArray(arr) && arr.length === 12
+          ? arr.map((v, i) => Number.isFinite(Number(v)) ? Math.max(0, Math.round(Number(v))) : def.customBudgets[w.id][i])
+          : [...def.customBudgets[w.id]];
+      });
+
+      const holidays = Array.isArray(src.holidays)
+        ? Array.from(new Set(src.holidays.filter(k => typeof k === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(k)))).sort()
+        : [...def.holidays];
+
+      const actuals = {};
+      if (src.actuals && typeof src.actuals === 'object') {
+        Object.entries(src.actuals).forEach(([key, dayObj]) => {
+          if (!dayObj || typeof dayObj !== 'object') return;
+          const cleanDay = {};
+          WEBSITES.forEach(w => {
+            const v = Math.max(0, Math.round(Number(dayObj[w.id]) || 0));
+            if (v > 0) cleanDay[w.id] = v;
+          });
+          if (Object.keys(cleanDay).length > 0) actuals[key] = cleanDay;
+        });
+      }
+
+      return { month, site, budgetMode, satFactor, budgets, weights, customBudgets, holidays, actuals };
+    }
+
+    function decodeHashState() {
+      try {
+        if (typeof location.hash !== 'string' || !location.hash.startsWith(HASH_PREFIX)) return null;
+        const encoded = location.hash.slice(HASH_PREFIX.length);
+        if (!encoded) return null;
+        const bin = atob(decodeURIComponent(encoded));
+        const bytes = new Uint8Array(bin.length);
+        for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+        return JSON.parse(new TextDecoder().decode(bytes));
+      } catch (_) {
+        return null;
+      }
+    }
+
+    function encodeHashState(obj) {
+      const compact = {
+        m: obj.month,
+        s: obj.site,
+        bm: obj.budgetMode === 'custom' ? 1 : 0,
+        sf: obj.satFactor,
+        b: obj.budgets,
+        w: obj.weights,
+        cb: obj.customBudgets,
+        h: obj.holidays,
+        a: obj.actuals
+      };
+      const json = JSON.stringify(compact);
+      if (json.length > 180000) return null;
+      const bytes = new TextEncoder().encode(json);
+      let bin = '';
+      for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+      return HASH_PREFIX + encodeURIComponent(btoa(bin));
+    }
+
+    function loadState() {
+      const candidates = [];
+      const fromHash = decodeHashState();
+      if (fromHash) candidates.push({ data: hydrateState(fromHash), ts: 0 });
+
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        const ts = Number(localStorage.getItem(`${STORAGE_KEY}_ts`) || 0);
+        if (raw) candidates.push({ data: hydrateState(JSON.parse(raw)), ts });
+      } catch (_) {}
+
+      try {
+        if (typeof window.name === 'string' && window.name.startsWith('ADS_2027_STATE:')) {
+          const parsed = JSON.parse(window.name.slice('ADS_2027_STATE:'.length));
+          candidates.push({ data: hydrateState(parsed), ts: Number(parsed?._ts || 0) });
+        }
+      } catch (_) {}
+
+      try {
+        const rawSession = sessionStorage.getItem(STORAGE_BACKUP_KEY);
+        if (rawSession) candidates.push({ data: hydrateState(JSON.parse(rawSession)), ts: 0 });
+      } catch (_) {}
+
+      if (candidates.length === 0) return createDefaultState();
+
+      candidates.sort((a, b) => {
+        const aCnt = Object.keys(a.data.actuals || {}).length;
+        const bCnt = Object.keys(b.data.actuals || {}).length;
+        if (a.ts !== b.ts) return b.ts - a.ts;
+        return bCnt - aCnt;
+      });
+      return candidates[0].data;
+    }
+
+    let cloudDocRef = null;
+    let cloudSaveTimer = null;
+    let cloudReady = false;
+    let cloudUnsub = null;
+
+    function setSyncStatus(text) {
+      const el = document.getElementById('sync-status');
+      if (el) el.textContent = text;
+    }
+
+    let state = loadState();
+
+    function saveState(opts = {}) {
+      const immediateCloud = Boolean(opts.immediateCloud);
+      const nowTs = Date.now();
+      const serialized = JSON.stringify(state);
+
+      try {
+        localStorage.setItem(STORAGE_KEY, serialized);
+        localStorage.setItem(`${STORAGE_KEY}_ts`, String(nowTs));
+      } catch (_) {}
+
+      try {
+        sessionStorage.setItem(STORAGE_BACKUP_KEY, serialized);
+      } catch (_) {}
+
+      try {
+        if (serialized.length < 400000) {
+          window.name = 'ADS_2027_STATE:' + JSON.stringify({ ...state, _ts: nowTs });
+        }
+      } catch (_) {}
+
+      try {
+        const nextHash = encodeHashState(state);
+        if (nextHash && location.hash !== nextHash) {
+          try {
+            history.replaceState(null, '', nextHash);
+          } catch (_) {
+            try { location.hash = nextHash; } catch (_) {}
+          }
+        }
+      } catch (_) {}
+
+      if (cloudDocRef && cloudReady) {
+        setSyncStatus('Đang lưu...');
+        clearTimeout(cloudSaveTimer);
+        const pushCloud = async () => {
+          try {
+            await setDoc(cloudDocRef, { data: state, updatedAt: nowTs }, { merge: true });
+            setSyncStatus('Đã lưu đám mây');
+          } catch (_) {
+            setSyncStatus('Đã lưu máy');
+          }
+        };
+        if (immediateCloud) pushCloud();
+        else cloudSaveTimer = setTimeout(pushCloud, 200);
+      } else {
+        setSyncStatus('Đã lưu máy');
+      }
+    }
+
+    async function initCloudSync() {
+      try {
+        const appId = typeof __app_id !== 'undefined' && __app_id ? __app_id : 'default-app-id';
+        const rawEnvCfg = typeof __firebase_config !== 'undefined' ? __firebase_config : window.__firebase_config;
+        let cfg = typeof rawEnvCfg === 'string' ? JSON.parse(rawEnvCfg) : rawEnvCfg;
+        if (!cfg || !cfg.apiKey) {
+          try {
+            const savedCfg = localStorage.getItem(CLOUD_CFG_KEY);
+            if (savedCfg) cfg = JSON.parse(savedCfg);
+          } catch (_) {}
+        }
+        if (!cfg || !cfg.apiKey) {
+          setSyncStatus('Chỉ lưu máy (không có đám mây)');
+          return;
+        }
+        const app = initializeApp(cfg);
+        const auth = getAuth(app);
+        const token = typeof __initial_auth_token !== 'undefined' ? __initial_auth_token : window.__initial_auth_token;
+        if (token) await signInWithCustomToken(auth, token);
+        else await signInAnonymously(auth);
+
+        const user = auth.currentUser;
+        if (!user) return;
+
+        const db = getFirestore(app);
+        cloudDocRef = doc(db, 'artifacts', appId, 'users', user.uid, 'ads_2027_state', 'current');
+        cloudReady = true;
+
+        const snap = await getDoc(cloudDocRef);
+        const localHasActuals = Object.keys(state.actuals || {}).length > 0;
+        if (snap.exists() && snap.data()?.data) {
+          const cloudState = hydrateState(snap.data().data);
+          const cloudHasActuals = Object.keys(cloudState.actuals || {}).length > 0;
+          const cloudUpdated = Number(snap.data()?.updatedAt || 0);
+          const localUpdated = Number(localStorage.getItem(`${STORAGE_KEY}_ts`) || 0);
+          if (cloudHasActuals || !localHasActuals || cloudUpdated >= localUpdated) {
+            state = cloudState;
+            saveState();
+            render();
+          } else {
+            saveState({ immediateCloud: true });
+          }
+          setSyncStatus('Đã lưu đám mây');
+        } else {
+          saveState({ immediateCloud: true });
+        }
+
+        if (cloudUnsub) cloudUnsub();
+        cloudUnsub = onSnapshot(cloudDocRef, docSnap => {
+          if (!docSnap.exists() || !docSnap.data()?.data) return;
+          if (document.activeElement?.closest?.('.actual-input')) return;
+          const remote = hydrateState(docSnap.data().data);
+          const remoteTs = Number(docSnap.data()?.updatedAt || 0);
+          const localTs = Number(localStorage.getItem(`${STORAGE_KEY}_ts`) || 0);
+          if (remoteTs > localTs + 500) {
+            state = remote;
+            try {
+              localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+              localStorage.setItem(`${STORAGE_KEY}_ts`, String(remoteTs));
+            } catch (_) {}
+            render();
+            setSyncStatus('Đã đồng bộ');
+          }
+        }, () => {
+          setSyncStatus('Đã lưu máy');
+        });
+      } catch (_) {
+        setSyncStatus('Chỉ lưu máy');
+      }
+    }
+
+    function getNormalizedWeights() {
+      const raw = state.weights || {};
+      let sum = 0;
+      WEBSITES.forEach(w => { sum += Math.max(0, Number(raw[w.id]) || 0); });
+      const out = {};
+      if (sum <= 0) WEBSITES.forEach(w => { out[w.id] = 1 / WEBSITES.length; });
+      else WEBSITES.forEach(w => { out[w.id] = Math.max(0, Number(raw[w.id]) || 0) / sum; });
+      return out;
+    }
+
+    function getMonthTotalBudget(mIdx) {
+      if (state.budgetMode === 'custom') {
+        return WEBSITES.reduce((s, w) => s + (Number(state.customBudgets?.[w.id]?.[mIdx]) || 0), 0);
+      }
+      return Number(state.budgets?.[mIdx]) || 0;
+    }
+
+    function getMonthBudgetForSite(mIdx, siteId) {
+      if (state.budgetMode === 'custom') {
+        return Number(state.customBudgets?.[siteId]?.[mIdx]) || 0;
+      }
+      const norm = getNormalizedWeights();
+      return (Number(state.budgets?.[mIdx]) || 0) * (norm[siteId] || 0);
+    }
+
+    function getActual(key, siteId) {
+      return Number(state.actuals?.[key]?.[siteId]) || 0;
+    }
+
+    function setActual(key, siteId, val) {
+      const clean = Math.max(0, Math.round(Number(val) || 0));
+      if (!state.actuals[key]) state.actuals[key] = {};
+      if (clean === 0) {
+        delete state.actuals[key][siteId];
+        if (Object.keys(state.actuals[key]).length === 0) delete state.actuals[key];
+      } else {
+        state.actuals[key][siteId] = clean;
+      }
+    }
+
+    function getDayActualTotal(key) {
+      return WEBSITES.reduce((s, w) => s + getActual(key, w.id), 0);
+    }
+
+    function buildMonthPlan(mIdx) {
+      const daysInMonth = new Date(YEAR, mIdx + 1, 0).getDate();
+      const holidaySet = new Set(state.holidays || []);
+      const satFactor = Math.max(0, Number(state.satFactor) || 0);
+
+      const rawRows = [];
+      let totalEffDays = 0;
+
+      for (let d = 1; d <= daysInMonth; d++) {
+        const key = `${YEAR}-${String(mIdx + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+        const label = `${String(d).padStart(2, '0')}/${String(mIdx + 1).padStart(2, '0')}`;
+        const dow = new Date(YEAR, mIdx, d).getDay();
+        const isHoliday = holidaySet.has(key);
+        const isSun = dow === 0;
+        const isSat = dow === 6;
+
+        let kind = 'weekday';
+        let factor = 1;
+        if (isHoliday) { kind = 'holiday'; factor = 0; }
+        else if (isSun) { kind = 'sun'; factor = 0; }
+        else if (isSat) { kind = 'sat'; factor = satFactor; }
+
+        totalEffDays += factor;
+        rawRows.push({ key, label, dowLabel: DOW_LABELS[dow], kind, factor });
+      }
+
+      const siteUnitRates = {};
+      WEBSITES.forEach(w => {
+        const b = getMonthBudgetForSite(mIdx, w.id);
+        siteUnitRates[w.id] = totalEffDays > 0 ? b / totalEffDays : 0;
+      });
+
+      const rows = rawRows.map(r => {
+        const planBySite = {};
+        let planTotal = 0;
+        WEBSITES.forEach(w => {
+          const v = Math.round(siteUnitRates[w.id] * r.factor);
+          planBySite[w.id] = v;
+          planTotal += v;
+        });
+        return { ...r, planBySite, planTotal };
+      });
+
+      return { rows, totalEffDays };
+    }
+
+    function updateRowTotals(rowEl, key) {
+      if (!rowEl) return;
+      const planTotal = Number(rowEl.dataset.rowPlan) || 0;
+      const dayActualTotal = getDayActualTotal(key);
+      const diff = dayActualTotal - planTotal;
+      const pct = planTotal > 0 ? Math.round((dayActualTotal / planTotal) * 100) + '%' : '—';
+
+      const totalEl = rowEl.querySelector('.row-total');
+      const diffEl = rowEl.querySelector('.row-diff');
+      const pctEl = rowEl.querySelector('.row-pct');
+      if (totalEl) totalEl.textContent = fmtVND(dayActualTotal);
+      if (diffEl) {
+        diffEl.textContent = (diff > 0 ? '+' : '') + fmtVND(diff);
+        diffEl.className = `row-diff py-2 px-3 text-right whitespace-nowrap text-xs ${diff > 0 ? 'text-rose-600' : 'text-emerald-700'}`;
+      }
+      if (pctEl) pctEl.textContent = pct;
+    }
+
+    function render() {
+      const mIdx = state.month;
+      const isAll = state.site === 'all';
+      const siteObj = isAll ? null : WEBSITES.find(w => w.id === state.site) || null;
+
+      document.getElementById('month-select').value = String(mIdx);
+      document.getElementById('site-filter').value = isAll ? 'all' : siteObj.id;
+
+      const { rows, totalEffDays } = buildMonthPlan(mIdx);
+      const monthBudget = isAll ? getMonthTotalBudget(mIdx) : getMonthBudgetForSite(mIdx, siteObj.id);
+
+      const now = new Date();
+      const isCurrentYear = now.getFullYear() === YEAR;
+      const cutoffDay = isCurrentYear && now.getMonth() === mIdx
+        ? now.getDate()
+        : (isCurrentYear && now.getMonth() > mIdx ? rows.length : rows.length);
+
+      const plannedMtd = rows.slice(0, cutoffDay).reduce((s, r) => (
+        s + (isAll ? r.planTotal : (r.planBySite[siteObj.id] || 0))
+      ), 0);
+
+      const actualMonth = rows.reduce((s, r) => (
+        s + (isAll ? getDayActualTotal(r.key) : getActual(r.key, siteObj.id))
+      ), 0);
+
+      const diff = actualMonth - plannedMtd;
+      const pct = monthBudget > 0 ? ((actualMonth / monthBudget) * 100).toFixed(1).replace('.', ',') : '0,0';
+
+      document.getElementById('kpi-budget-label').textContent = isAll ? 'Ngân sách tháng' : `Ngân sách · ${siteObj.short}`;
+      document.getElementById('kpi-budget').textContent = fmtVND(monthBudget);
+      document.getElementById('kpi-budget-sub').textContent = state.budgetMode === 'custom' ? 'Chế độ: Ngân sách riêng' : 'Chế độ: Theo tỷ trọng';
+
+      document.getElementById('kpi-planned-mtd').textContent = fmtVND(plannedMtd);
+      document.getElementById('kpi-days-sub').textContent = `Ngày quy đổi: ${totalEffDays.toFixed(1).replace('.', ',')} ngày`;
+
+      document.getElementById('kpi-actual').textContent = fmtVND(actualMonth);
+      document.getElementById('kpi-pct-sub').textContent = `Giải ngân: ${pct}% ngân sách`;
+
+      const diffEl = document.getElementById('kpi-diff');
+      diffEl.textContent = (diff > 0 ? '+' : '') + fmtVND(diff);
+      diffEl.className = `text-xl font-semibold mt-1 tabular-nums ${diff > 0 ? 'text-rose-600' : 'text-emerald-700'}`;
+
+      document.getElementById('table-title').textContent = isAll
+        ? `${MONTHS[mIdx]} ${YEAR} · Nhập thực chi 5 website`
+        : `${MONTHS[mIdx]} ${YEAR} · Đang làm nổi bật ${siteObj.domain}`;
+
+      renderTable(rows, isAll, siteObj);
+      renderSummary12Months(isAll, siteObj);
+      if (!document.getElementById('settings-panel').classList.contains('hidden')) {
+        renderSettings();
+      }
+    }
+
+    function renderTable(rows, isAll, siteObj) {
+      const head = document.getElementById('table-head');
+      const body = document.getElementById('table-body');
+      const foot = document.getElementById('table-foot');
+
+      const siteColsHead = WEBSITES.map(w => {
+        const hi = !isAll && siteObj && siteObj.id === w.id;
+        return `<th class="py-2.5 px-2 text-right whitespace-nowrap ${hi ? 'bg-teal-50 text-teal-800 font-semibold' : ''}" title="${w.domain}">${w.short}</th>`;
+      }).join('');
+
+      head.innerHTML = `
+        <th class="py-2.5 px-3 text-left whitespace-nowrap sticky left-0 bg-slate-50 z-10">Ngày</th>
+        <th class="py-2.5 px-2 text-left whitespace-nowrap">Thứ</th>
+        <th class="py-2.5 px-3 text-right whitespace-nowrap">KH ngày</th>
+        ${siteColsHead}
+        <th class="py-2.5 px-3 text-right whitespace-nowrap">Tổng thực</th>
+        <th class="py-2.5 px-3 text-right whitespace-nowrap">Chênh lệch</th>
+        <th class="py-2.5 px-3 text-right whitespace-nowrap">% GN</th>
+      `;
+
+      let sumPlan = 0;
+      let sumActualAll = 0;
+      const sumBySite = Object.fromEntries(WEBSITES.map(w => [w.id, 0]));
+
+      body.innerHTML = rows.map((r, rIdx) => {
+        const isOff = r.kind === 'holiday' || r.kind === 'sun';
+        const rowBg = isOff ? 'bg-slate-50/90 text-slate-400' : 'hover:bg-slate-50/60';
+        const stickyBg = isOff ? 'bg-slate-50' : 'bg-white';
+
+        const badge = r.kind === 'holiday'
+          ? '<span class="ml-1 text-[10px] font-medium px-1.5 py-0.5 rounded bg-rose-50 text-rose-600 border border-rose-200/70">Lễ</span>'
+          : r.kind === 'sun'
+          ? '<span class="ml-1 text-[10px] font-medium px-1.5 py-0.5 rounded bg-slate-200/70 text-slate-600">CN</span>'
+          : r.kind === 'sat'
+          ? `<span class="ml-1 text-[10px] font-medium px-1.5 py-0.5 rounded bg-amber-50 text-amber-700 border border-amber-200/70">${state.satFactor}x</span>`
+          : '';
+
+        const planVal = isAll ? r.planTotal : (r.planBySite[siteObj.id] || 0);
+        sumPlan += planVal;
+
+        const dayActualTotal = getDayActualTotal(r.key);
+        sumActualAll += dayActualTotal;
+
+        const siteCells = WEBSITES.map((w, cIdx) => {
+          const val = getActual(r.key, w.id);
+          sumBySite[w.id] += val;
+          const hi = !isAll && siteObj && siteObj.id === w.id;
+          return `
+            <td class="py-1.5 px-1.5 text-right ${hi ? 'bg-teal-50/60' : ''}">
+              <input
+                type="text"
+                inputmode="numeric"
+                data-key="${r.key}"
+                data-site="${w.id}"
+                data-row="${rIdx}"
+                data-col="${cIdx}"
+                value="${val ? fmtNum(val) : ''}"
+                placeholder="0"
+                class="actual-input w-24 text-right text-xs px-2 py-1.5 rounded-lg border ${hi ? 'border-teal-300 bg-white font-medium text-slate-900' : 'border-slate-200 bg-white text-slate-800'} focus:outline-none focus:border-teal-600 tabular-nums"
+              />
+            </td>
+          `;
+        }).join('');
+
+        const diff = dayActualTotal - r.planTotal;
+        const pct = r.planTotal > 0 ? Math.round((dayActualTotal / r.planTotal) * 100) + '%' : '—';
+        const diffCls = diff > 0 ? 'text-rose-600' : 'text-emerald-700';
+
+        return `
+          <tr class="${rowBg}" data-row-key="${r.key}" data-row-plan="${r.planTotal}">
+            <td class="py-2 px-3 whitespace-nowrap font-medium sticky left-0 ${stickyBg} z-10">${r.label}${badge}</td>
+            <td class="py-2 px-2 whitespace-nowrap text-xs">${r.dowLabel}</td>
+            <td class="py-2 px-3 text-right whitespace-nowrap text-xs ${isOff ? 'text-slate-400' : 'text-slate-700'}">${fmtVND(planVal)}</td>
+            ${siteCells}
+            <td class="row-total py-2 px-3 text-right whitespace-nowrap font-medium text-amber-700">${fmtVND(dayActualTotal)}</td>
+            <td class="row-diff py-2 px-3 text-right whitespace-nowrap text-xs ${diffCls}">${(diff > 0 ? '+' : '') + fmtVND(diff)}</td>
+            <td class="row-pct py-2 px-3 text-right whitespace-nowrap text-xs text-slate-700">${pct}</td>
+          </tr>
+        `;
+      }).join('');
+
+      const footSiteCells = WEBSITES.map(w => {
+        const hi = !isAll && siteObj && siteObj.id === w.id;
+        return `<td class="py-2.5 px-2 text-right whitespace-nowrap text-xs ${hi ? 'bg-teal-50 text-teal-800' : 'text-slate-800'}">${fmtVND(sumBySite[w.id])}</td>`;
+      }).join('');
+
+      const totalMonthPlan = rows.reduce((s, r) => s + r.planTotal, 0);
+      const footDiff = sumActualAll - totalMonthPlan;
+      const footPct = totalMonthPlan > 0 ? ((sumActualAll / totalMonthPlan) * 100).toFixed(1).replace('.', ',') + '%' : '—';
+
+      foot.innerHTML = `
+        <td class="py-2.5 px-3 sticky left-0 bg-slate-50 z-10" colspan="2">Tổng tháng</td>
+        <td class="py-2.5 px-3 text-right whitespace-nowrap">${fmtVND(sumPlan)}</td>
+        ${footSiteCells}
+        <td class="py-2.5 px-3 text-right whitespace-nowrap text-amber-700">${fmtVND(sumActualAll)}</td>
+        <td class="py-2.5 px-3 text-right whitespace-nowrap ${footDiff > 0 ? 'text-rose-600' : 'text-emerald-700'}">${(footDiff > 0 ? '+' : '') + fmtVND(footDiff)}</td>
+        <td class="py-2.5 px-3 text-right whitespace-nowrap">${footPct}</td>
+      `;
+    }
+
+    function renderSummary12Months(isAll, siteObj) {
+      const body = document.getElementById('summary-12m-body');
+      const badge = document.getElementById('summary-12m-badge');
+      if (!body || !badge) return;
+
+      const data = MONTHS.map((label, mIdx) => {
+        const { rows } = buildMonthPlan(mIdx);
+        const plan = isAll ? getMonthTotalBudget(mIdx) : getMonthBudgetForSite(mIdx, siteObj.id);
+        const actual = rows.reduce((sum, r) => (
+          sum + (isAll ? getDayActualTotal(r.key) : getActual(r.key, siteObj.id))
+        ), 0);
+        return { mIdx, label, plan, actual, diff: plan - actual };
+      });
+
+      const totalPlan = data.reduce((s, d) => s + d.plan, 0);
+      const totalActual = data.reduce((s, d) => s + d.actual, 0);
+      const totalPct = totalPlan > 0 ? ((totalActual / totalPlan) * 100).toFixed(1).replace('.', ',') : '0,0';
+      badge.textContent = `KH: ${fmtVND(totalPlan)} · Thực: ${fmtVND(totalActual)} (${totalPct}%)`;
+
+      body.innerHTML = data.map(d => {
+        const active = d.mIdx === state.month;
+        const pct = d.plan > 0 ? ((d.actual / d.plan) * 100).toFixed(1).replace('.', ',') + '%' : '—';
+        const diffText = d.diff >= 0 ? `Còn ${fmtVND(d.diff)}` : `Vượt ${fmtVND(Math.abs(d.diff))}`;
+        const diffCls = d.diff >= 0 ? 'text-emerald-700' : 'text-rose-600';
+        return `
+          <tr data-jump-month="${d.mIdx}" class="cursor-pointer transition ${active ? 'bg-emerald-50/70 font-semibold' : 'hover:bg-slate-50'}">
+            <td class="py-2.5 px-4 text-slate-900">${d.label}</td>
+            <td class="py-2.5 px-4 text-right text-slate-800 whitespace-nowrap">${fmtVND(d.plan)}</td>
+            <td class="py-2.5 px-4 text-right text-amber-700 whitespace-nowrap">${fmtVND(d.actual)}</td>
+            <td class="py-2.5 px-4 text-right whitespace-nowrap ${diffCls}">${diffText}</td>
+            <td class="py-2.5 px-4 text-right text-slate-900 whitespace-nowrap">${pct}</td>
+          </tr>
+        `;
+      }).join('');
+
+      try { drawBarChart12M(data); } catch (_) {}
+      try { drawDonut5W(isAll, siteObj); } catch (_) {}
+    }
+
+    function drawRoundedRect(ctx, x, y, w, h, r) {
+      if (h <= 0 || w <= 0) return;
+      const rad = Math.min(r, w / 2, h / 2);
+      ctx.beginPath();
+      ctx.moveTo(x + rad, y);
+      ctx.arcTo(x + w, y, x + w, y + h, rad);
+      ctx.arcTo(x + w, y + h, x, y + h, rad);
+      ctx.arcTo(x, y + h, x, y, rad);
+      ctx.arcTo(x, y, x + w, y, rad);
+      ctx.closePath();
+      ctx.fill();
+    }
+
+    function drawBarChart12M(data) {
+      const canvas = document.getElementById('chart-12m-bar');
+      if (!canvas) return;
+      const dpr = window.devicePixelRatio || 1;
+      const rect = canvas.getBoundingClientRect();
+      const w = Math.max(260, Math.floor(rect.width || canvas.parentElement.clientWidth || 600));
+      const h = Math.max(170, Math.floor(rect.height || 208));
+      canvas.width = Math.round(w * dpr);
+      canvas.height = Math.round(h * dpr);
+
+      const ctx = canvas.getContext('2d');
+      if (!ctx) return;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, w, h);
+
+      const maxVal = Math.max(1, ...data.map(d => Math.max(d.plan, d.actual)));
+      const padL = 8, padR = 8, padT = 12, padB = 26;
+      const plotW = w - padL - padR;
+      const plotH = h - padT - padB;
+      const step = plotW / data.length;
+      const barW = Math.max(6, Math.min(18, step * 0.34));
+
+      ctx.strokeStyle = '#e2e8f0';
+      ctx.lineWidth = 1;
+      for (let i = 0; i <= 3; i++) {
+        const y = padT + (plotH * i) / 3;
+        ctx.beginPath();
+        ctx.moveTo(padL, y);
+        ctx.lineTo(w - padR, y);
+        ctx.stroke();
+      }
+
+      data.forEach((d, i) => {
+        const cx = padL + i * step + step / 2;
+        const pH = (d.plan / maxVal) * plotH;
+        const aH = (d.actual / maxVal) * plotH;
+
+        ctx.fillStyle = d.mIdx === state.month ? '#94a3b8' : '#cbd5e1';
+        drawRoundedRect(ctx, cx - barW - 1, padT + plotH - pH, barW, pH, 3);
+
+        ctx.fillStyle = '#0f766e';
+        drawRoundedRect(ctx, cx + 1, padT + plotH - aH, barW, aH, 3);
+
+        ctx.fillStyle = d.mIdx === state.month ? '#0f172a' : '#64748b';
+        ctx.font = `${d.mIdx === state.month ? 600 : 400} 11px Inter, sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.fillText(`T${d.mIdx + 1}`, cx, h - 8);
+      });
+    }
+
+    function drawDonut5W(isAll, siteObj) {
+      const canvas = document.getElementById('chart-5w-donut');
+      const legend = document.getElementById('donut-legend');
+      const centerLabel = document.getElementById('donut-center-label');
+      if (!canvas || !legend) return;
+
+      const palette = ['#0f766e', '#0284c7', '#d97706', '#6366f1', '#64748b'];
+      const vals = WEBSITES.map(w => {
+        let sum = 0;
+        for (let m = 0; m < 12; m++) {
+          const { rows } = buildMonthPlan(m);
+          sum += rows.reduce((s, r) => s + getActual(r.key, w.id), 0);
+        }
+        if (sum === 0) {
+          for (let m = 0; m < 12; m++) sum += getMonthBudgetForSite(m, w.id);
+        }
+        return sum;
+      });
+      const total = vals.reduce((a, b) => a + b, 0) || 1;
+      const hasActual = WEBSITES.some(w => {
+        for (let m = 0; m < 12; m++) {
+          const { rows } = buildMonthPlan(m);
+          if (rows.some(r => getActual(r.key, w.id) > 0)) return true;
+        }
+        return false;
+      });
+      if (centerLabel) centerLabel.textContent = hasActual ? 'Theo thực chi' : 'Theo KH';
+
+      const dpr = window.devicePixelRatio || 1;
+      const size = 144;
+      canvas.width = size * dpr;
+      canvas.height = size * dpr;
+      const ctx = canvas.getContext('2d');
+      if (!ctx) return;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, size, size);
+
+      const cx = size / 2, cy = size / 2, rOuter = 60, rInner = 36;
+      let angle = -Math.PI / 2;
+
+      vals.forEach((v, i) => {
+        const slice = (v / total) * Math.PI * 2;
+        ctx.beginPath();
+        ctx.moveTo(cx, cy);
+        ctx.arc(cx, cy, rOuter, angle, angle + slice);
+        ctx.closePath();
+        ctx.fillStyle = palette[i % palette.length];
+        ctx.fill();
+        angle += slice;
+      });
+
+      ctx.beginPath();
+      ctx.arc(cx, cy, rInner, 0, Math.PI * 2);
+      ctx.fillStyle = '#ffffff';
+      ctx.fill();
+
+      legend.innerHTML = WEBSITES.map((w, i) => {
+        const pct = Math.round((vals[i] / total) * 100);
+        const dim = !isAll && siteObj && siteObj.id !== w.id ? 'opacity-45' : '';
+        return `
+          <div class="flex items-center justify-between gap-2 ${dim}">
+            <span class="inline-flex items-center gap-1.5 truncate text-slate-700">
+              <i class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${palette[i % palette.length]}"></i>
+              <span class="truncate">${w.short}</span>
+            </span>
+            <span class="font-medium text-slate-900 tabular-nums">${pct}%</span>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderSettings() {
+      document.querySelectorAll('input[name="budget-mode"]').forEach(r => {
+        r.checked = r.value === state.budgetMode;
+      });
+      document.getElementById('sat-factor-input').value = String(state.satFactor);
+      document.getElementById('custom-site-budgets-wrap').classList.toggle('hidden', state.budgetMode !== 'custom');
+
+      document.getElementById('month-budgets-grid').innerHTML = MONTHS.map((label, idx) => `
+        <label class="block">
+          <span class="text-[11px] text-slate-500">${label}</span>
+          <input type="text" inputmode="numeric" data-budget-month="${idx}" value="${fmtNum(state.budgets[idx])}"
+            class="mt-1 w-full text-xs text-right px-2.5 py-1.5 rounded-lg border border-slate-200 focus:outline-none focus:border-teal-600 tabular-nums" />
+        </label>
+      `).join('');
+
+      document.getElementById('weights-grid').innerHTML = WEBSITES.map(w => `
+        <label class="block bg-slate-50 border border-slate-200/70 rounded-xl p-2.5">
+          <div class="text-xs font-medium text-slate-800 truncate" title="${w.domain}">${w.domain}</div>
+          <div class="mt-1.5 flex items-center gap-1.5">
+            <input type="number" step="0.5" min="0" max="100" data-weight-site="${w.id}" value="${state.weights[w.id]}"
+              class="w-full text-xs text-right px-2 py-1 rounded-lg border border-slate-200 bg-white focus:outline-none focus:border-teal-600 tabular-nums" />
+            <span class="text-xs text-slate-400">%</span>
+          </div>
+        </label>
+      `).join('');
+
+      if (state.budgetMode === 'custom') {
+        document.getElementById('custom-budgets-head').innerHTML =
+          `<th class="py-2 px-3 text-left sticky left-0 bg-slate-50">Website</th>` +
+          MONTHS.map(m => `<th class="py-2 px-2 text-right whitespace-nowrap">${m.replace('Tháng ', 'T')}</th>`).join('');
+        document.getElementById('custom-budgets-body').innerHTML = WEBSITES.map(w => `
+          <tr>
+            <td class="py-1.5 px-3 font-medium text-slate-800 sticky left-0 bg-white whitespace-nowrap">${w.short}</td>
+            ${MONTHS.map((_, mIdx) => `
+              <td class="py-1.5 px-1">
+                <input type="text" inputmode="numeric" data-custom-site="${w.id}" data-custom-month="${mIdx}"
+                  value="${fmtNum(state.customBudgets[w.id][mIdx])}"
+                  class="w-24 text-right text-xs px-2 py-1 rounded border border-slate-200 focus:outline-none focus:border-teal-600 tabular-nums" />
+              </td>
+            `).join('')}
+          </tr>
+        `).join('');
+      }
+
+      const hSet = new Set(state.holidays);
+      document.getElementById('holiday-count-badge').textContent = `${state.holidays.length} ngày nghỉ lễ`;
+
+      const mIdx = state.month;
+      const daysInMonth = new Date(YEAR, mIdx + 1, 0).getDate();
+      const firstDow = new Date(YEAR, mIdx, 1).getDay();
+      const cells = [];
+      for (let i = 0; i < firstDow; i++) cells.push(`<div></div>`);
+      for (let d = 1; d <= daysInMonth; d++) {
+        const key = `${YEAR}-${String(mIdx + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+        const dow = new Date(YEAR, mIdx, d).getDay();
+        const isH = hSet.has(key);
+        const isSun = dow === 0;
+        cells.push(`
+          <button type="button" data-holiday-key="${key}" ${isSun ? 'disabled' : ''}
+            class="holiday-btn py-1.5 rounded-lg text-xs tabular-nums transition ${
+              isH ? 'bg-rose-600 text-white font-semibold'
+              : isSun ? 'bg-slate-200/70 text-slate-400 cursor-not-allowed'
+              : 'bg-white border border-slate-200 text-slate-700 hover:border-rose-300'
+            }" title="${isSun ? 'Chủ nhật đã = 0 đ' : 'Bấm để đánh dấu ngày nghỉ lễ'}">${d}</button>
+        `);
+      }
+
+      document.getElementById('holiday-month-picker').innerHTML = `
+        <div class="flex items-center justify-between mb-2">
+          <span class="text-xs font-medium text-slate-700">Lịch nghỉ lễ · ${MONTHS[mIdx]} ${YEAR}</span>
+          <span class="text-[11px] text-slate-400">Đỏ = Nghỉ lễ (0 đ) · Xám = Chủ nhật</span>
+        </div>
+        <div class="grid grid-cols-7 gap-1.5 text-center text-[11px] text-slate-400 mb-1.5">
+          <div>CN</div><div>T2</div><div>T3</div><div>T4</div><div>T5</div><div>T6</div><div>T7</div>
+        </div>
+        <div class="grid grid-cols-7 gap-1.5">${cells.join('')}</div>
+      `;
+    }
+
+    function initSelectors() {
+      const mSel = document.getElementById('month-select');
+      mSel.innerHTML = MONTHS.map((m, i) => `<option value="${i}">${m} · ${YEAR}</option>`).join('');
+      const sSel = document.getElementById('site-filter');
+      WEBSITES.forEach(w => {
+        const opt = document.createElement('option');
+        opt.value = w.id;
+        opt.textContent = w.domain;
+        sSel.appendChild(opt);
+      });
+    }
+
+    initSelectors();
+
+    const tableBody = document.getElementById('table-body');
+    tableBody.addEventListener('input', e => {
+      const inp = e.target.closest('.actual-input');
+      if (!inp) return;
+      setActual(inp.dataset.key, inp.dataset.site, parseNum(inp.value));
+      saveState();
+      updateRowTotals(inp.closest('tr'), inp.dataset.key);
+    });
+
+    tableBody.addEventListener('blur', e => {
+      const inp = e.target.closest('.actual-input');
+      if (!inp) return;
+      const val = parseNum(inp.value);
+      setActual(inp.dataset.key, inp.dataset.site, val);
+      inp.value = val ? fmtNum(val) : '';
+      saveState({ immediateCloud: true });
+      render();
+    }, true);
+
+    tableBody.addEventListener('keydown', e => {
+      const inp = e.target.closest('.actual-input');
+      if (!inp || e.key !== 'Enter') return;
+      e.preventDefault();
+      const val = parseNum(inp.value);
+      setActual(inp.dataset.key, inp.dataset.site, val);
+      inp.value = val ? fmtNum(val) : '';
+      const nextRow = Number(inp.dataset.row) + 1;
+      const col = inp.dataset.col;
+      saveState({ immediateCloud: true });
+      render();
+      const nextInp = document.querySelector(`.actual-input[data-row="${nextRow}"][data-col="${col}"]`);
+      if (nextInp) { nextInp.focus(); nextInp.select(); }
+    });
+
+    window.addEventListener('beforeunload', () => {
+      const active = document.activeElement?.closest?.('.actual-input');
+      if (active) setActual(active.dataset.key, active.dataset.site, parseNum(active.value));
+      saveState({ immediateCloud: true });
+    });
+
+    document.getElementById('prev-month').addEventListener('click', () => {
+      state.month = (state.month + 11) % 12;
+      saveState();
+      render();
+    });
+    document.getElementById('next-month').addEventListener('click', () => {
+      state.month = (state.month + 1) % 12;
+      saveState();
+      render();
+    });
+    document.getElementById('month-select').addEventListener('change', e => {
+      state.month = Number(e.target.value) || 0;
+      saveState();
+      render();
+    });
+    document.getElementById('site-filter').addEventListener('change', e => {
+      state.site = e.target.value || 'all';
+      saveState();
+      render();
+    });
+
+    document.getElementById('btn-save-now').addEventListener('click', () => {
+      const active = document.activeElement?.closest?.('.actual-input');
+      if (active) {
+        const val = parseNum(active.value);
+        setActual(active.dataset.key, active.dataset.site, val);
+        active.value = val ? fmtNum(val) : '';
+      }
+      saveState({ immediateCloud: true });
+      render();
+      showToast('Đã lưu dữ liệu');
+    });
+
+    document.getElementById('btn-settings').addEventListener('click', () => {
+      const panel = document.getElementById('settings-panel');
+      panel.classList.toggle('hidden');
+      if (!panel.classList.contains('hidden')) renderSettings();
+    });
+    document.getElementById('btn-close-settings').addEventListener('click', () => {
+      document.getElementById('settings-panel').classList.add('hidden');
+    });
+
+    document.querySelectorAll('input[name="budget-mode"]').forEach(radio => {
+      radio.addEventListener('change', e => {
+        state.budgetMode = e.target.value === 'custom' ? 'custom' : 'weight';
+        saveState();
+        render();
+      });
+    });
+
+    document.getElementById('sat-factor-input').addEventListener('change', e => {
+      const v = parseFloat(e.target.value);
+      state.satFactor = Number.isFinite(v) && v >= 0 ? v : 0.5;
+      saveState();
+      render();
+    });
+
+    document.getElementById('btn-even-weights').addEventListener('click', () => {
+      WEBSITES.forEach(w => { state.weights[w.id] = 20; });
+      saveState();
+      render();
+    });
+
+    document.getElementById('btn-fill-from-weights').addEventListener('click', () => {
+      const norm = getNormalizedWeights();
+      WEBSITES.forEach(w => {
+        state.customBudgets[w.id] = state.budgets.map(b => Math.round(b * (norm[w.id] || 0)));
+      });
+      saveState();
+      render();
+      showToast('Đã nạp ngân sách riêng từ tỷ trọng');
+    });
+
+    document.getElementById('btn-load-vn-holidays').addEventListener('click', () => {
+      state.holidays = buildVN2027Holidays();
+      saveState();
+      render();
+      showToast('Đã nạp lịch nghỉ lễ 2027');
+    });
+
+    document.getElementById('btn-clear-holidays').addEventListener('click', () => {
+      state.holidays = [];
+      saveState();
+      render();
+      showToast('Đã bỏ chọn ngày nghỉ lễ');
+    });
+
+    const cloudCfgInput = document.getElementById('cloud-config-input');
+    try { cloudCfgInput.value = localStorage.getItem(CLOUD_CFG_KEY) || ''; } catch (_) {}
+
+    document.getElementById('btn-save-cloud-cfg').addEventListener('click', () => {
+      const raw = (cloudCfgInput.value || '').trim();
+      if (!raw) return showToast('Hãy dán JSON cấu hình trước');
+      try {
+        const parsed = JSON.parse(raw);
+        if (!parsed || !parsed.apiKey) return showToast('JSON thiếu apiKey');
+        try { localStorage.setItem(CLOUD_CFG_KEY, JSON.stringify(parsed)); } catch (_) {}
+        cloudReady = false;
+        cloudDocRef = null;
+        initCloudSync();
+        showToast('Đã lưu cấu hình đám mây');
+      } catch (_) {
+        showToast('JSON không hợp lệ');
+      }
+    });
+
+    document.getElementById('btn-clear-cloud-cfg').addEventListener('click', () => {
+      try { localStorage.removeItem(CLOUD_CFG_KEY); } catch (_) {}
+      cloudCfgInput.value = '';
+      if (cloudUnsub) { cloudUnsub(); cloudUnsub = null; }
+      cloudReady = false;
+      cloudDocRef = null;
+      setSyncStatus('Chỉ lưu máy (không có đám mây)');
+      showToast('Đã xóa cấu hình đám mây');
+    });
+
+    document.getElementById('btn-reset-all').addEventListener('click', () => {
+      openConfirm('Khôi phục toàn bộ ngân sách, lịch lễ 2027 và xóa thực chi đã nhập?', () => {
+        state = createDefaultState();
+        saveState({ immediateCloud: true });
+        render();
+        showToast('Đã khôi phục mặc định');
+      });
+    });
+
+    document.getElementById('settings-panel').addEventListener('change', e => {
+      const t = e.target;
+      if (t.dataset.budgetMonth !== undefined) {
+        state.budgets[Number(t.dataset.budgetMonth)] = parseNum(t.value);
+        saveState();
+        render();
+      } else if (t.dataset.weightSite) {
+        state.weights[t.dataset.weightSite] = Math.max(0, parseFloat(t.value) || 0);
+        saveState();
+        render();
+      } else if (t.dataset.customSite && t.dataset.customMonth !== undefined) {
+        state.customBudgets[t.dataset.customSite][Number(t.dataset.customMonth)] = parseNum(t.value);
+        saveState();
+        render();
+      }
+    });
+
+    document.addEventListener('click', e => {
+      const jumpRow = e.target.closest('[data-jump-month]');
+      if (jumpRow) {
+        state.month = Number(jumpRow.dataset.jumpMonth);
+        saveState();
+        render();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+        return;
+      }
+
+      const btn = e.target.closest('.holiday-btn');
+      if (!btn || btn.disabled) return;
+      const key = btn.dataset.holidayKey;
+      const idx = state.holidays.indexOf(key);
+      if (idx >= 0) state.holidays.splice(idx, 1);
+      else state.holidays.push(key);
+      saveState();
+      render();
+    });
+
+    document.getElementById('btn-clear-month').addEventListener('click', () => {
+      const mIdx = state.month;
+      openConfirm(`Xóa toàn bộ thực chi đã nhập của ${MONTHS[mIdx]} ${YEAR}?`, () => {
+        const prefix = `${YEAR}-${String(mIdx + 1).padStart(2, '0')}-`;
+        Object.keys(state.actuals).forEach(k => {
+          if (k.startsWith(prefix)) delete state.actuals[k];
+        });
+        saveState({ immediateCloud: true });
+        render();
+        showToast(`Đã xóa thực chi ${MONTHS[mIdx]}`);
+      });
+    });
+
+    document.getElementById('btn-csv').addEventListener('click', () => {
+      const mIdx = state.month;
+      const { rows } = buildMonthPlan(mIdx);
+      const header = ['Ngay', 'Thu', 'Loai', 'KH_ngay', ...WEBSITES.map(w => w.domain), 'Tong_thuc', 'Chenh_lech'];
+      const lines = [header.join(',')];
+      rows.forEach(r => {
+        const dayActual = getDayActualTotal(r.key);
+        const diff = dayActual - r.planTotal;
+        lines.push([
+          r.key, r.dowLabel, r.kind, r.planTotal,
+          ...WEBSITES.map(w => getActual(r.key, w.id)),
+          dayActual, diff
+        ].join(','));
+      });
+      const blob = new Blob(['\uFEFF' + lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `ads-2027-thang-${String(mIdx + 1).padStart(2, '0')}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('Đã xuất CSV');
+    });
+
+    document.getElementById('confirm-cancel').addEventListener('click', closeConfirm);
+    document.getElementById('confirm-ok').addEventListener('click', () => {
+      const fn = confirmCallback;
+      closeConfirm();
+      if (typeof fn === 'function') fn();
+    });
+
+    window.addEventListener('resize', () => render());
+
+    render();
+    initCloudSync();
+  </script>
+</body>
+</html>
